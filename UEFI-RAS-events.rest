@@ -7,9 +7,7 @@ There are several types of CPER events for different types of hardware:
 
 #. CPU (UEFI 2.1, extended on UEFI 2.6 to add ARM):
 
-   - N.2.4: `Processor <https://uefi.org/specs/UEFI/2.10/Apx_N_Common_Platform_Error_Record.html#processor-error-sections>`_
-
-     It supports 4 types of processors:
+   - N.2.4: `Processor <https://uefi.org/specs/UEFI/2.10/Apx_N_Common_Platform_Error_Record.html#processor-error-sections>`_. It supports 4 types of processors:
 
      - `Generic Processor <https://uefi.org/specs/UEFI/2.10/Apx_N_Common_Platform_Error_Record.html#generic-processor-error-section>`_ (UEFI 2.1);
      - `IA32/X64 processor (x86 architecture) <https://uefi.org/specs/UEFI/2.10/Apx_N_Common_Platform_Error_Record.html#ia32-x64-processor-error-section>`_ (UEFI 2.1);
