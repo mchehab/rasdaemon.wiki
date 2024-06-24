@@ -16,7 +16,7 @@ There are several types of CPER events for different types of hardware:
 
      Each processor type has a different error event.
 
-     It be noticed that, while ARM was added on UEFI 2.6, the encoding of the error type was only specified on UEFI 2.9A errata.
+     It be noticed that, while ARM was added on UEFI 2.6, the encoding of the error type was only specified at the UEFI 2.9A errata. Before that, it was only mentioning that the field was encoding the type (cache, tlb, bus, micro-arch errors), but no mention if this was a bitmask or an integer. Spec 2.9A clearly stated it as a bitmask and defined the meaning of each bit.
 
 #. Memory (UEFI 2.1, extended on UEFI 2.5):
 
