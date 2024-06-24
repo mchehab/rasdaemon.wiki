@@ -16,24 +16,24 @@ There are several types of CPER events for different types of hardware:
 
      Each processor type has a different error event.
 
-     It be noticed that, while ARM was added on UEFI v 2.6, the encoding of the error type was only specified on UEFI 2.9A errata.
+     It be noticed that, while ARM was added on UEFI 2.6, the encoding of the error type was only specified on UEFI 2.9A errata.
 
 #. Memory (UEFI 2.1, extended on UEFI 2.5):
 
-   - N.2.5: `Memory error <https://uefi.org/specs/UEFI/2.10/Apx_N_Common_Platform_Error_Record.html#memory-error-section>`_ (UEFI v2.1);
+   - N.2.5: `Memory error <https://uefi.org/specs/UEFI/2.10/Apx_N_Common_Platform_Error_Record.html#memory-error-section>`_ (UEFI 2.1);
    - N.2.6: `Memory error 2 <https://uefi.org/specs/UEFI/2.10/Apx_N_Common_Platform_Error_Record.html#memory-error-section-2>`_ (UEFI 2.5).
 
-#. PCI/PCIe (UEFI v2.1):
+#. PCI/PCIe (UEFI 2.1):
 
    - N.2.7: `PCI express <https://uefi.org/specs/UEFI/2.10/Apx_N_Common_Platform_Error_Record.html#pci-express-error-section>`_
    - N.2.8: `PCI/PCI-X bus <https://uefi.org/specs/UEFI/2.10/Apx_N_Common_Platform_Error_Record.html#pci-pci-x-bus-error-section>`_
    - N.2.9: `PCI/PCI-X component <https://uefi.org/specs/UEFI/2.10/Apx_N_Common_Platform_Error_Record.html#pci-pci-x-component-error-section>`_
 
-#. Firmware (UEFI v2.1):
+#. Firmware (UEFI 2.1):
 
    - N2.10: `Firmware <https://uefi.org/specs/UEFI/2.10/Apx_N_Common_Platform_Error_Record.html#firmware-error-record-reference>`_
 
-#. DMA (UEFI v2.2):
+#. DMA (UEFI 2.2):
 
    - N2.11: `DMA <https://uefi.org/specs/UEFI/2.10/Apx_N_Common_Platform_Error_Record.html#dmar-error-sections>`_
 
