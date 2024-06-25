@@ -6,6 +6,9 @@ Setting up an error injection environment on QEMU using firmware-first mode is n
 ARM processor QEMU error injection
 ==================================
 
+1. Build QEMU
+-------------
+
 There's a QEMU patch adding support for error-injection at: 
 https://lore.kernel.org/all/20240621165115.336-1-shiju.jose@huawei.com/
 
@@ -13,10 +16,28 @@ A tree with the needed patches for ARM error injection logic is at:
 
 https://gitlab.com/mchehab_kernel/qemu/-/commits/arm-error-inject?ref_type=heads
 
-Compiling QEMU with such patch on it adds a QMP extension to error injection compatible with UAPI 2.9A errata.
-Such patch should be applied at QEMU git tree. Both QEMU and UEFI firmware should be build from QEMU and EK2 trees.
+In order to build QEMU with just arm support, you can do::
 
-An arm64 image is also required for QEMU to run.
+   git clone https://gitlab.com/mchehab_kernel/qemu -b arm-error-inject
+   mkdir qemu/build
+   cd qemu/build
+   ../configure --target-list=aarch64-softmmu --enable-slirp
+   make
+
+Compiling QEMU with such patch on it adds a QMP extension to error injection compatible with UAPI 2.9A errata.
+
+2. Download an arm64 filesystem
+-------------------------------
+
+An arm64 image is needed. For instance, you can download one from http://cdimage.debian.org/cdimage/cloud/sid/daily/.
+
+3. Generate an arm64 UEFI bios for QEMU
+---------------------------------------
+
+Please see section EDK2 in https://people.kernel.org/jic23/howto-test-cxl-enablement-on-arm64-using-qemu for some instructions.
+
+4. Compile the Linux Kernel with RAS enabled
+--------------------------------------------
 
 In order to test it, Linux kernel should be built for ARM64 on its default config, plus with RAS features enabled, e. g.::
 
@@ -26,10 +47,21 @@ In order to test it, Linux kernel should be built for ARM64 on its default confi
   make olddefconfig
   make all
 
-Executing QEMU can be done with::
+5. Place rasdaemon at the image
+-------------------------------
+
+For such step, you could build on your local machine (don't forget to cross-compile to arm64, if your machine has another architecture).
+
+Alternatively, boot your image with QEMU, and build rasdaemon locally there.
+
+Booting the image with QEMU
+---------------------------
+
+Executing QEMU and booting the image can be done with the help of this small script::
 
    #!/bin/bash -e
    
+   # Update those vars to match the location of the several components
    KERNEL=$HOME/location-of-the-kernel
    QEMU_DIR=$HOME/location-of-qemu-build
    DIR=$HOME/location-of-qemu-image-and-firmware
