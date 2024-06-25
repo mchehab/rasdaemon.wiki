@@ -10,7 +10,9 @@ ARM processor QEMU error injection
 -------------
 
 There's a QEMU patch adding support for error-injection at: 
-https://lore.kernel.org/all/20240621165115.336-1-shiju.jose@huawei.com/
+- https://lore.kernel.org/all/20240621165115.336-1-shiju.jose@huawei.com/
+
+Compiling QEMU with such patch on it adds a QMP extension to error injection compatible with UAPI 2.9A errata.
 
 A tree with the needed patches for ARM error injection logic is at:
 
@@ -24,7 +26,7 @@ In order to build QEMU with just arm support, you can do::
    ../configure --target-list=aarch64-softmmu --enable-slirp
    make
 
-Compiling QEMU with such patch on it adds a QMP extension to error injection compatible with UAPI 2.9A errata.
+Alternatively, you can just run configure, but on such case it will build support for multiple architectures.
 
 2. Download an arm64 filesystem
 -------------------------------
