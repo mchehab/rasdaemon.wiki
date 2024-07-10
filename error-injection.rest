@@ -9,9 +9,9 @@ ARM processor QEMU error injection
 1. Build QEMU
 -------------
 
-There's a QEMU patch adding support for error-injection at: 
+There's a QEMU patch adding support for error-injection at was based on this series: https://lore.kernel.org/all/20240621165115.336-1-shiju.jose@huawei.com/. An enhanced version of it is at:
 
-- https://lore.kernel.org/all/20240621165115.336-1-shiju.jose@huawei.com/
+https://gitlab.com/mchehab_kernel/qemu/-/tree/arm-error-inject-v2?ref_type=heads
 
 Compiling QEMU with such patch on it adds a QMP extension to error injection compatible with UAPI 2.9A errata.
 
@@ -60,85 +60,8 @@ Alternatively, boot your image with QEMU, and build rasdaemon locally there.
 Booting the image with QEMU
 ---------------------------
 
-Executing QEMU and booting the image can be done with the help of this small script::
-
-   #!/bin/bash -e
-   
-   # Update those vars to match the location of the several components
-   KERNEL=$HOME/location-of-the-kernel
-   QEMU_DIR=$HOME/location-of-qemu-build
-   DIR=$HOME/location-of-qemu-image-and-firmware
-
-   $QEMU_DIR/qemu-system-aarch64 \
-   	-M virt,nvdimm=on,gic-version=3 \
-   	-m 4g,maxmem=8G,slots=8 \
-   	-drive if=none,file=$DIR/debian.qcow2,format=qcow2,id=hd \
-   	-bios $DIR/QEMU_EFI.fd -object memory-backend-ram,size=4G,id=mem0 \
-   	-kernel $KERNEL/arch/arm64/boot/Image.gz \
-   	-cpu max -smp 4 \
-   	-machine ras=on \
-   	-device pcie-root-port,id=root_port1 \
-   	-device virtio-blk-pci,drive=hd \
-   	-qmp tcp:localhost:4445,server=on,wait=off \
-   	-append 'earlycon root=/dev/vda1 fsck.mode=skip tp_printk maxcpus=4' -monitor telnet:127.0.0.1:1234,server,nowait \
-   	-numa node,nodeid=0,cpus=0-3,memdev=mem0 \
-   	-netdev user,id=mynet,hostfwd=tcp::5555-:22 \
-   	-device virtio-net-pci,netdev=mynet,id=bob -nographic -no-reboot
-
-ARM error injection
--------------------
-
-The error injection is done by running this small script::
-
-   #!/bin/bash
-   
-   trap 'catch $LINENO "$BASH_COMMAND"' ERR
-   catch() {
-   	echo "Error on line $1: $2"
-   	exit 1
-   }
-   
-   ERROR_DEFAULT='"cache-error"'
-   ERROR=""
-   
-   HELP="$0 [<-c|--cache-error> <-t|--tlb-error> <-b|--bus-error> <-v|--vendor-error>|--micro-arch-error]"
-   
-   while [ "$1" != "" ]; do
-   	case "$1" in
-   		-c|--cache-error)
-   			if [ ! -z "$ERROR" ]; then ERROR="$ERROR, "; fi
-   			ERROR+='"cache-error"'
-   			;;
-   		-t|--tlb-error)
-   			if [ ! -z "$ERROR" ]; then ERROR="$ERROR, "; fi
-   			ERROR+='"tlb-error"'
-   			;;
-   		-b|--bus-error)
-   			if [ ! -z "$ERROR" ]; then ERROR="$ERROR, "; fi
-   			ERROR+='"bus-error"'
-   			;;
-   		-v|--vendor-error|--micro-arch-error)
-   			if [ ! -z "$ERROR" ]; then ERROR="$ERROR, "; fi
-   			ERROR+='"micro-arch-error"'
-   			;;
-   		help|-h|--help)
-   			echo $HELP
-   			exit 0
-   			;;
-   	esac
-   	shift
-   done
-   
-   
-   if [ -z "$ERROR" ]; then
-   	ERROR=$ERROR_DEFAULT
-   fi
-   
-   CACHE_MSG='{ "execute": "qmp_capabilities" } '
-   CACHE_MSG+='{ "execute": "arm-inject-error", "arguments": { "errortypes": ['$ERROR'] } }'
-   
-   echo $CACHE_MSG
-   echo $CACHE_MSG | nc -v localhost 4445
+Executing QEMU and booting the image can be done with the help of this small utility::
+   https://github.com/mchehab/rasdaemon/blob/master/util/arm_einj.py
    
 Hardware error injection
 ========================
