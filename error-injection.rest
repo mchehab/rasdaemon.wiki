@@ -68,6 +68,31 @@ Simple error injection with default values::
     { "execute": "arm-inject-error", "arguments": {"error": [{"type": ["cache-error"]}]} }
     	 {"return": {}}
 
+Kernel output for such event (without running rasdaemon)::
+
+    [  110.323068] {1}[Hardware Error]: Hardware error from APEI Generic Hardware Error Source: 1
+    [  110.323473] {1}[Hardware Error]: event severity: recoverable
+    [  110.323759] {1}[Hardware Error]:  Error 0, type: recoverable
+    [  110.324079] {1}[Hardware Error]:   section_type: ARM processor error
+    [  110.324393] {1}[Hardware Error]:   MIDR: 0x0000000000000000
+    [  110.324645] {1}[Hardware Error]:   Multiprocessor Affinity Register (MPIDR): 0x0000000080000000
+    [  110.325077] {1}[Hardware Error]:   running state: 0x0
+    [  110.325377] {1}[Hardware Error]:   Power State Coordination Interface state: 0
+    [  110.325807] {1}[Hardware Error]:   Error info structure 0:
+    [  110.326176] {1}[Hardware Error]:   num errors: 1
+    [  110.326400] {1}[Hardware Error]:    first error captured
+    [  110.326630] {1}[Hardware Error]:    propagated error captured
+    [  110.326954] {1}[Hardware Error]:    error_type: 0x02: cache error
+    [  110.327227] {1}[Hardware Error]:    error_info: 0x000000000054007f
+    [  110.327506] {1}[Hardware Error]:     transaction type: Instruction
+    [  110.327776] {1}[Hardware Error]:     cache error, operation type: Instruction fetch
+    [  110.328092] {1}[Hardware Error]:     cache level: 1
+    [  110.328316] {1}[Hardware Error]:     processor context not corrupted
+    [  110.328573] {1}[Hardware Error]:     the error has not been corrected
+    [  110.328860] {1}[Hardware Error]:     PC is imprecise
+    [  110.329624] [Firmware Warn]: GHES: Unhandled processor error type 0x02: cache error
+
+
    
 Hardware error injection
 ========================
