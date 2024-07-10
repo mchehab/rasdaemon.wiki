@@ -114,6 +114,7 @@ More complex error injection data can be filled with the help of such utility::
         }],
         "context": [{"register": [57005, 48879, 43962, 47787]}],
         "vendor-specific": [12, 23, 53, 52, 3, 123, 243, 255]} }
+    	 {"return": {}}
 
 Error injection Kernel output::
 
