@@ -9,15 +9,11 @@ ARM processor QEMU error injection
 1. Build QEMU
 -------------
 
-There's a QEMU patch adding support for error-injection at was based on this series: https://lore.kernel.org/all/20240621165115.336-1-shiju.jose@huawei.com/. An enhanced version of it is at:
+There's a QEMU patch adding support for error-injection at was based on `this patch series <https://lore.kernel.org/all/20240621165115.336-1-shiju.jose@huawei.com/>`_. An enhanced version of it is at:
 
 https://gitlab.com/mchehab_kernel/qemu/-/tree/arm-error-inject-v2?ref_type=heads
 
 Compiling QEMU with such patch on it adds a QMP extension to error injection compatible with UAPI 2.9A errata.
-
-A tree with the needed patches for ARM error injection logic is at:
-
-https://gitlab.com/mchehab_kernel/qemu/-/commits/arm-error-inject?ref_type=heads
 
 In order to build QEMU with just arm support, you can do::
 
@@ -60,8 +56,18 @@ Alternatively, boot your image with QEMU, and build rasdaemon locally there.
 Booting the image with QEMU
 ---------------------------
 
-Executing QEMU and booting the image can be done with the help of this small utility::
-   https://github.com/mchehab/rasdaemon/blob/master/util/arm_einj.py
+Executing QEMU and booting the image can be done with the help of `arm_einj.py <https://github.com/mchehab/rasdaemon/blob/master/util/arm_einj.py>`_ utility.
+
+Simple error injection with default values::
+
+    $ arm_einj.py 
+    ARGS: Namespace(host='localhost', port=4445, arm=None, affinity=None, mpidr=None, midr=None, running=None, psci=None, type=None, flags=None, pei_valid=None, multiple_error=None, error_info=None, physical_address=None, virtual_address=None, ctx_type=None, ctx_size=None, ctx_array=None, vendor=None)
+    	 {"QMP": {"version": {"qemu": {"micro": 50, "minor": 0, "major": 9}, "package": "v9.0.0-1742-g0431f23ae43d-dirty"}, "capabilities": ["oob"]}}
+    { "execute": "qmp_capabilities" } 
+    	 {"return": {}}
+    { "execute": "arm-inject-error", "arguments": {"error": [{"type": ["cache-error"]}]} }
+    	 {"return": {}}
+
    
 Hardware error injection
 ========================
