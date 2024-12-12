@@ -57,6 +57,7 @@ Alternatively, boot your image with QEMU, and build rasdaemon locally there.
 ------------------------------
 
 Assuming that you're running it from QEMU directory, where:
+
 - BIOS is named as: ``./QEMU_EFI.fd``;
 - Kernel is at: ``../kernel/arch/arm64/boot/Image.gz``;
 - Debian image is at: ``./debian.qcow2``,
