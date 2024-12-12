@@ -76,7 +76,7 @@ a command line to start QEMU, with ras enabled would be similar to::
       -numa node,nodeid=0,cpus=0-3,memdev=mem0 \
       -append 'earlycon nomodeset root=/dev/vda1 fsck.mode=skip tp_printk maxcpus=4'
 
-Such command line starts QMP interface under `localhost:4445`, which is the default for the error injection script.
+Such command line starts QMP interface under ``localhost:4445``, which is the default for the error injection script.
 
 7. Injecting errors at QEMU
 ---------------------------
