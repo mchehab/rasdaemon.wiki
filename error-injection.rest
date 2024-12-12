@@ -186,7 +186,7 @@ Will produce this output::
     [  239.832001] [Firmware Warn]: GHES: Unhandled processor error type 0x08: bus error
     [  239.832316] [Firmware Warn]: GHES: Unhandled processor error type 0x02: cache error
 
-Please notice that the "GHES: Unrandled" messages, on both cases, are because we're not running rasdaemon at the guest. When rasdaemon is runing, it will catch such reports and the firmware warn messages will be suppressed.
+Please notice that the `GHES: Unrandled` messages, on both cases, are because we're not running rasdaemon at the guest. When rasdaemon is runing, it will catch such reports and the firmware warn messages will be suppressed.
    
 Hardware error injection
 ========================
