@@ -57,9 +57,9 @@ Alternatively, boot your image with QEMU, and build rasdaemon locally there.
 ------------------------------
 
 Assuming that you're running it from QEMU directory, where:
-- BIOS is named as: `./QEMU_EFI.fd`;
-- Kernel is at: `../kernel/arch/arm64/boot/Image.gz`;
-- Debian image is at: `./debian.qcow2`,
+- BIOS is named as: ``./QEMU_EFI.fd``;
+- Kernel is at: ``../kernel/arch/arm64/boot/Image.gz``;
+- Debian image is at: ``./debian.qcow2``,
 
 a command line to start QEMU, with ras enabled would be similar to::
 
@@ -186,7 +186,7 @@ Will produce this output::
     [  239.832001] [Firmware Warn]: GHES: Unhandled processor error type 0x08: bus error
     [  239.832316] [Firmware Warn]: GHES: Unhandled processor error type 0x02: cache error
 
-Please notice that the `GHES: Unrandled` messages, on both cases, are because we're not running rasdaemon at the guest. When rasdaemon is runing, it will catch such reports and the firmware warn messages will be suppressed.
+Please notice that the ``GHES: Unrandled`` messages, on both cases, are because we're not running rasdaemon at the guest. When rasdaemon is runing, it will catch such reports and the firmware warn messages will be suppressed.
    
 Hardware error injection
 ========================
