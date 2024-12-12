@@ -53,8 +53,8 @@ For such step, you could build on your local machine (don't forget to cross-comp
 
 Alternatively, boot your image with QEMU, and build rasdaemon locally there.
 
-Booting the image with QEMU
----------------------------
+6. Booting the image with QEMU
+------------------------------
 
 Assuming that you're running it from QEMU directory, where:
 - BIOS is named as: `./QEMU_EFI.fd`;
@@ -77,8 +77,8 @@ a command line to start QEMU, with ras enabled would be similar to::
 
 Such command line starts QMP interface under `localhost:4445`, which is the default for the error injection script.
 
-Injecting errors at QEMU
-------------------------
+7. Injecting errors at QEMU
+---------------------------
 
 The QMP TCP host/port is used by an util under `scripts/` to do error injection.
 The util is at the patch series pointed earlier.
