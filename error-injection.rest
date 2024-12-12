@@ -56,139 +56,135 @@ Alternatively, boot your image with QEMU, and build rasdaemon locally there.
 Booting the image with QEMU
 ---------------------------
 
-Executing QEMU and booting the image can be done with the help of `arm_einj.py <https://github.com/mchehab/rasdaemon/blob/master/util/arm_einj.py>`_ utility.
+Assuming that you're running it from QEMU directory, where:
+- BIOS is named as: `./QEMU_EFI.fd`;
+- Kernel is at: `../kernel/arch/arm64/boot/Image.gz`;
+- Debian image is at: `./debian.qcow2`,
 
-Simple error injection with default values::
+a command line to start QEMU, with ras enabled would be similar to::
 
-    $ arm_einj.py 
-    	 {"QMP": {"version": {"qemu": {"micro": 50, "minor": 0, "major": 9},
-          "package": "v9.0.0-1742-g0431f23ae43d-dirty"}, "capabilities": ["oob"]}}
-    { "execute": "qmp_capabilities" } 
-    	 {"return": {}}
-    { "execute": "arm-inject-error", "arguments": {"error": [{"type": ["cache-error"]}]} }
-    	 {"return": {}}
+    $ build/qemu-system-aarch64 -m 4g,maxmem=8G,slots=8 -monitor stdio -no-reboot \
+      -bios ./QEMU_EFI.fd -kernel ../kernel/arch/arm64/boot/Image.gz \
+      -drive if=none,file=./debian.qcow2,format=qcow2,id=hd \
+      -device pcie-root-port,id=root_port1 \
+      -device virtio-blk-pci,drive=hd -device virtio-net-pci,netdev=mynet,id=bob \
+      -object memory-backend-ram,size=4G,id=mem0 \
+      -netdev type=user,id=mynet,hostfwd=tcp::5555-:22 \
+      -qmp tcp:localhost:4445,server=on,wait=off \
+      -M virt,nvdimm=on,gic-version=3,ras=on -cpu max -smp 4 \
+      -numa node,nodeid=0,cpus=0-3,memdev=mem0 \
+      -append 'earlycon nomodeset root=/dev/vda1 fsck.mode=skip tp_printk maxcpus=4'
+
+Such command line starts QMP interface under `localhost:4445`, which is the default for the error injection script.
+
+Injecting errors at QEMU
+------------------------
+
+The QMP TCP host/port is used by an util under `scripts/` to do error injection.
+The util is at the patch series pointed earlier.
+
+To run it, doing an ARM64 CPU error injection is as simple as running::
+
+    $ ./scripts/ghes_inject.py arm
+    Error injected.
+
+This will inject with default values.
 
 Kernel output for such event (without running rasdaemon)::
 
-    [  110.323068] {1}[Hardware Error]: Hardware error from APEI Generic Hardware Error Source: 1
-    [  110.323473] {1}[Hardware Error]: event severity: recoverable
-    [  110.323759] {1}[Hardware Error]:  Error 0, type: recoverable
-    [  110.324079] {1}[Hardware Error]:   section_type: ARM processor error
-    [  110.324393] {1}[Hardware Error]:   MIDR: 0x0000000000000000
-    [  110.324645] {1}[Hardware Error]:   Multiprocessor Affinity Register (MPIDR): 0x0000000080000000
-    [  110.325077] {1}[Hardware Error]:   running state: 0x0
-    [  110.325377] {1}[Hardware Error]:   Power State Coordination Interface state: 0
-    [  110.325807] {1}[Hardware Error]:   Error info structure 0:
-    [  110.326176] {1}[Hardware Error]:   num errors: 1
-    [  110.326400] {1}[Hardware Error]:    first error captured
-    [  110.326630] {1}[Hardware Error]:    propagated error captured
-    [  110.326954] {1}[Hardware Error]:    error_type: 0x02: cache error
-    [  110.327227] {1}[Hardware Error]:    error_info: 0x000000000054007f
-    [  110.327506] {1}[Hardware Error]:     transaction type: Instruction
-    [  110.327776] {1}[Hardware Error]:     cache error, operation type: Instruction fetch
-    [  110.328092] {1}[Hardware Error]:     cache level: 1
-    [  110.328316] {1}[Hardware Error]:     processor context not corrupted
-    [  110.328573] {1}[Hardware Error]:     the error has not been corrected
-    [  110.328860] {1}[Hardware Error]:     PC is imprecise
-    [  110.329624] [Firmware Warn]: GHES: Unhandled processor error type 0x02: cache error
+    [   12.360716] {1}[Hardware Error]: Hardware error from APEI Generic Hardware Error Source: 1
+    [   12.361103] {1}[Hardware Error]: event severity: recoverable
+    [   12.361367] {1}[Hardware Error]:  Error 0, type: recoverable
+    [   12.361639] {1}[Hardware Error]:   section_type: ARM processor error
+    [   12.361924] {1}[Hardware Error]:   MIDR: 0x00000000000f0510
+    [   12.362228] {1}[Hardware Error]:   Multiprocessor Affinity Register (MPIDR): 0x0000000080000000
+    [   12.362587] {1}[Hardware Error]:   running state: 0x0
+    [   12.362836] {1}[Hardware Error]:   Power State Coordination Interface state: 0
+    [   12.363113] {1}[Hardware Error]:   Error info structure 0:
+    [   12.363323] {1}[Hardware Error]:   num errors: 2
+    [   12.363589] {1}[Hardware Error]:    error_type: 0x02: cache error
+    [   12.363851] {1}[Hardware Error]:    error_info: 0x000000000091000f
+    [   12.364124] {1}[Hardware Error]:     transaction type: Data Access
+    [   12.364480] {1}[Hardware Error]:     cache error, operation type: Data write
+    [   12.364796] {1}[Hardware Error]:     cache level: 2
+    [   12.365008] {1}[Hardware Error]:     processor context not corrupted
+    [   12.365721] [Firmware Warn]: GHES: Unhandled processor error type 0x02: cache error
 
-More complex error injection data can be filled with the help of such utility::
+The script supports a variety of different error injection commands, each with lots of parameters
+to allow customizing the values of error injection fields inside the GHES record. For instance::
 
-    $ arm_einj.py --psci 0x49455020 --no-r -t tlb,bus,vendor vendor tlb bus cache -m 2 \
-              --arm mpidr,affinity,running,vendor \
-              --ctx-array 0xdead,0xbeef,0xabba,0xbaab \
-              --vendor 12,23,53,52 3 123 243 0xff
-    	 {"QMP": {"version": {"qemu": {"micro": 50, "minor": 0, "major": 9},
-          "package": "v9.0.0-1742-gb7b88e1da609"}, "capabilities": ["oob"]}}
-    { "execute": "qmp_capabilities" } 
-    	 {"return": {}}
-    { "execute": "arm-inject-error", "arguments": {
-        "validation": ["mpidr-valid", "affinity-valid", 
-                       "running-state-valid", "vendor-specific-valid"],
-        "running-state": [], "psci-state": 1229279264, "error": [
-            {"type": ["tlb-error", "bus-error", "micro-arch-error"], "multiple-error": 2},
-            {"type": ["micro-arch-error"]},
-            {"type": ["tlb-error"]}, 
-            {"type": ["bus-error"]}, 
-            {"type": ["cache-error"]
-        }],
-        "context": [{"register": [57005, 48879, 43962, 47787]}],
-        "vendor-specific": [12, 23, 53, 52, 3, 123, 243, 255]} }
-    	 {"return": {}}
 
-Error injection Kernel output::
+    $ ./scripts/ghes_inject.py arm --psci 0x49455020 --no-r \
+      -t tlb,bus,micro-arch micro-arch tlb bus cache -m 2 \
+      --arm mpidr,affinity,running,vendor \
+      --ctx-array 0xdead,0xbeef,0xabba,0xbaab \
+      --vendor-specific 12,23,53,52 3 123 243 0xff
+    Error injected.
 
-    [  914.821165] {3}[Hardware Error]: Hardware error from APEI Generic Hardware Error Source: 1
-    [  914.821639] {3}[Hardware Error]: event severity: recoverable
-    [  914.821945] {3}[Hardware Error]:  Error 0, type: recoverable
-    [  914.822232] {3}[Hardware Error]:   section_type: ARM processor error
-    [  914.822548] {3}[Hardware Error]:   MIDR: 0x0000000000000000
-    [  914.822833] {3}[Hardware Error]:   Multiprocessor Affinity Register (MPIDR): 0x0000000080000000
-    [  914.823247] {3}[Hardware Error]:   error affinity level: 0
-    [  914.823524] {3}[Hardware Error]:   running state: 0x0
-    [  914.823793] {3}[Hardware Error]:   Power State Coordination Interface state: 1229279264
-    [  914.824265] {3}[Hardware Error]:   Error info structure 0:
-    [  914.824570] {3}[Hardware Error]:   num errors: 3
-    [  914.824834] {3}[Hardware Error]:    first error captured
-    [  914.825133] {3}[Hardware Error]:    propagated error captured
-    [  914.825433] {3}[Hardware Error]:    error_type: 0x1c: TLB error|bus error|micro-architectural error
-    [  914.825880] {3}[Hardware Error]:   Error info structure 1:
-    [  914.826167] {3}[Hardware Error]:   num errors: 1
-    [  914.826421] {3}[Hardware Error]:    first error captured
-    [  914.826706] {3}[Hardware Error]:    propagated error captured
-    [  914.827002] {3}[Hardware Error]:    error_type: 0x10: micro-architectural error
-    [  914.827385] {3}[Hardware Error]:   Error info structure 2:
-    [  914.827687] {3}[Hardware Error]:   num errors: 1
-    [  914.827953] {3}[Hardware Error]:    first error captured
-    [  914.828236] {3}[Hardware Error]:    propagated error captured
-    [  914.828539] {3}[Hardware Error]:    error_type: 0x04: TLB error
-    [  914.828868] {3}[Hardware Error]:    error_info: 0x00000080d6460fff
-    [  914.829204] {3}[Hardware Error]:     transaction type: Generic
-    [  914.829504] {3}[Hardware Error]:     TLB error, operation type: Generic read (type of instruction or data request cannot be determined)
-    [  914.830080] {3}[Hardware Error]:     TLB level: 1
-    [  914.830332] {3}[Hardware Error]:     processor context corrupted
-    [  914.830647] {3}[Hardware Error]:     the error has been corrected
-    [  914.830987] {3}[Hardware Error]:     PC is imprecise
-    [  914.831217] {3}[Hardware Error]:     Program execution can be restarted reliably at the PC associated with the error.
-    [  914.831618] {3}[Hardware Error]:   Error info structure 3:
-    [  914.831858] {3}[Hardware Error]:   num errors: 1
-    [  914.832077] {3}[Hardware Error]:    first error captured
-    [  914.832305] {3}[Hardware Error]:    propagated error captured
-    [  914.832549] {3}[Hardware Error]:    error_type: 0x08: bus error
-    [  914.832814] {3}[Hardware Error]:    error_info: 0x0000000078da03ff
-    [  914.833084] {3}[Hardware Error]:     transaction type: Generic
-    [  914.833333] {3}[Hardware Error]:     bus error, operation type: Prefetch
-    [  914.833612] {3}[Hardware Error]:     affinity level at which the bus error occurred: 3
-    [  914.833933] {3}[Hardware Error]:     processor context not corrupted
-    [  914.834193] {3}[Hardware Error]:     the error has not been corrected
-    [  914.834454] {3}[Hardware Error]:     PC is precise
-    [  914.834667] {3}[Hardware Error]:     Program execution can be restarted reliably at the PC associated with the error.
-    [  914.835071] {3}[Hardware Error]:     participation type: Generic
-    [  914.835329] {3}[Hardware Error]:     address space: External Memory Access
-    [  914.835614] {3}[Hardware Error]:   Error info structure 4:
-    [  914.835853] {3}[Hardware Error]:   num errors: 1
-    [  914.836138] {3}[Hardware Error]:    first error captured
-    [  914.836380] {3}[Hardware Error]:    propagated error captured
-    [  914.836630] {3}[Hardware Error]:    error_type: 0x02: cache error
-    [  914.836900] {3}[Hardware Error]:    error_info: 0x000000000054007f
-    [  914.837170] {3}[Hardware Error]:     transaction type: Instruction
-    [  914.837432] {3}[Hardware Error]:     cache error, operation type: Instruction fetch
-    [  914.837742] {3}[Hardware Error]:     cache level: 1
-    [  914.837967] {3}[Hardware Error]:     processor context not corrupted
-    [  914.838220] {3}[Hardware Error]:     the error has not been corrected
-    [  914.838466] {3}[Hardware Error]:     PC is imprecise
-    [  914.838701] {3}[Hardware Error]:   Context info structure 0:
-    [  914.838967] {3}[Hardware Error]:    register context type: AArch64 EL1 context registers
-    [  914.839335] {3}[Hardware Error]:    00000000: 0000dead 00000000 0000beef 00000000
-    [  914.839688] {3}[Hardware Error]:    00000010: 0000abba 00000000 0000baab 00000000
-    [  914.840018] {3}[Hardware Error]:    00000020: 00000000 00000000
-    [  914.840294] {3}[Hardware Error]:   Vendor specific error info has 8 bytes:
-    [  914.840591] {3}[Hardware Error]:    00000000: 3435170c fff37b03                    ..54.{..
-    [  914.840996] [Firmware Warn]: GHES: Unhandled processor error type 0x1c: TLB error|bus error|micro-architectural error
-    [  914.841412] [Firmware Warn]: GHES: Unhandled processor error type 0x10: micro-architectural error
-    [  914.841769] [Firmware Warn]: GHES: Unhandled processor error type 0x04: TLB error
-    [  914.842084] [Firmware Warn]: GHES: Unhandled processor error type 0x08: bus error
-    [  914.842395] [Firmware Warn]: GHES: Unhandled processor error type 0x02: cache error
+Will produce this output::
+
+    [  239.814751] {2}[Hardware Error]: Hardware error from APEI Generic Hardware Error Source: 1
+    [  239.815130] {2}[Hardware Error]: event severity: recoverable
+    [  239.815382] {2}[Hardware Error]:  Error 0, type: recoverable
+    [  239.815634] {2}[Hardware Error]:   section_type: ARM processor error
+    [  239.815896] {2}[Hardware Error]:   MIDR: 0x00000000000f0510
+    [  239.816134] {2}[Hardware Error]:   Multiprocessor Affinity Register (MPIDR): 0x0000000080000000
+    [  239.816482] {2}[Hardware Error]:   error affinity level: 0
+    [  239.816711] {2}[Hardware Error]:   running state: 0x0
+    [  239.816936] {2}[Hardware Error]:   Power State Coordination Interface state: 0
+    [  239.817279] {2}[Hardware Error]:   Error info structure 0:
+    [  239.817516] {2}[Hardware Error]:   num errors: 3
+    [  239.817742] {2}[Hardware Error]:    error_type: 0x1c: TLB error|bus error|micro-architectural error
+    [  239.818108] {2}[Hardware Error]:   Error info structure 1:
+    [  239.818353] {2}[Hardware Error]:   num errors: 2
+    [  239.818562] {2}[Hardware Error]:    error_type: 0x10: micro-architectural error
+    [  239.818879] {2}[Hardware Error]:    error_info: 0x0000000078da03ff
+    [  239.819147] {2}[Hardware Error]:   Error info structure 2:
+    [  239.819393] {2}[Hardware Error]:   num errors: 2
+    [  239.819611] {2}[Hardware Error]:    error_type: 0x04: TLB error
+    [  239.819875] {2}[Hardware Error]:    error_info: 0x000000000054007f
+    [  239.820147] {2}[Hardware Error]:     transaction type: Instruction
+    [  239.820425] {2}[Hardware Error]:     TLB error, operation type: Instruction fetch
+    [  239.820741] {2}[Hardware Error]:     TLB level: 1
+    [  239.820958] {2}[Hardware Error]:     processor context not corrupted
+    [  239.821232] {2}[Hardware Error]:     the error has not been corrected
+    [  239.821503] {2}[Hardware Error]:     PC is imprecise
+    [  239.821721] {2}[Hardware Error]:   Error info structure 3:
+    [  239.821961] {2}[Hardware Error]:   num errors: 2
+    [  239.822173] {2}[Hardware Error]:    error_type: 0x08: bus error
+    [  239.822433] {2}[Hardware Error]:    error_info: 0x00000080d6460fff
+    [  239.822707] {2}[Hardware Error]:     transaction type: Generic
+    [  239.822977] {2}[Hardware Error]:     bus error, operation type: Generic read (type of instruction or data request cannot be determined)
+    [  239.823441] {2}[Hardware Error]:     affinity level at which the bus error occurred: 1
+    [  239.823759] {2}[Hardware Error]:     processor context corrupted
+    [  239.824029] {2}[Hardware Error]:     the error has been corrected
+    [  239.824283] {2}[Hardware Error]:     PC is imprecise
+    [  239.824503] {2}[Hardware Error]:     Program execution can be restarted reliably at the PC associated with the error.
+    [  239.824921] {2}[Hardware Error]:     participation type: Local processor observed
+    [  239.825236] {2}[Hardware Error]:     request timed out
+    [  239.825469] {2}[Hardware Error]:     address space: External Memory Access
+    [  239.825765] {2}[Hardware Error]:     memory access attributes:0x20
+    [  239.826036] {2}[Hardware Error]:     access mode: secure
+    [  239.826263] {2}[Hardware Error]:   Error info structure 4:
+    [  239.826505] {2}[Hardware Error]:   num errors: 2
+    [  239.826721] {2}[Hardware Error]:    error_type: 0x02: cache error
+    [  239.826991] {2}[Hardware Error]:    error_info: 0x000000000091000f
+    [  239.827261] {2}[Hardware Error]:     transaction type: Data Access
+    [  239.827521] {2}[Hardware Error]:     cache error, operation type: Data write
+    [  239.827812] {2}[Hardware Error]:     cache level: 2
+    [  239.828035] {2}[Hardware Error]:     processor context not corrupted
+    [  239.828301] {2}[Hardware Error]:   Context info structure 0:
+    [  239.828566] {2}[Hardware Error]:    register context type: AArch64 EL1 context registers
+    [  239.829114] {2}[Hardware Error]:    00000000: 0000dead 00000000 0000beef 00000000
+    [  239.829486] {2}[Hardware Error]:    00000010: 0000abba 00000000 0000baab 00000000
+    [  239.829820] {2}[Hardware Error]:    00000020: 00000000 00000000
+    [  239.830112] {2}[Hardware Error]:   Vendor specific error info has 8 bytes:
+    [  239.830472] {2}[Hardware Error]:    00000000: 3435170c fff37b03                    ..54.{..
+    [  239.830908] [Firmware Warn]: GHES: Unhandled processor error type 0x1c: TLB error|bus error|micro-architectural error
+    [  239.831323] [Firmware Warn]: GHES: Unhandled processor error type 0x10: micro-architectural error
+    [  239.831689] [Firmware Warn]: GHES: Unhandled processor error type 0x04: TLB error
+    [  239.832001] [Firmware Warn]: GHES: Unhandled processor error type 0x08: bus error
+    [  239.832316] [Firmware Warn]: GHES: Unhandled processor error type 0x02: cache error
    
 Hardware error injection
 ========================
