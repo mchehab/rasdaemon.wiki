@@ -11,7 +11,7 @@ ARM processor QEMU error injection
 
 There's a QEMU patch adding support for error-injection at was based on `this patch series <https://lore.kernel.org/all/20240621165115.336-1-shiju.jose@huawei.com/>`_. An enhanced version of it is at:
 
-https://gitlab.com/mchehab_kernel/qemu/-/tree/arm-error-inject-v2?ref_type=heads
+https://gitlab.com/mchehab_kernel/qemu/-/tree/qemu_submission_v16?ref_type=heads
 
 Compiling QEMU with such patch on it adds a QMP extension to error injection compatible with UAPI 2.9A errata.
 
